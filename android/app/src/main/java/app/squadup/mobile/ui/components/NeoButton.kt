@@ -62,18 +62,21 @@ fun NeoButton(
     val active = enabled && !loading
     val offset by animateDpAsState(if (pressed && active) 0.dp else shadowOffset, tween(80), label = "press")
 
-    Box(modifier = modifier.alpha(if (enabled) 1f else 0.5f)) {
+    // Disabled: a neutral fill + muted label instead of fading the accent (which goes muddy on dark backgrounds).
+    val fill = if (enabled) backgroundColor else Neo.colors.surfaceAlt
+    val labelColor = if (enabled) contentColor else Neo.colors.muted
+    Box(modifier = modifier) {
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .offset(x = shadowOffset, y = shadowOffset)
-                .background(Neo.colors.shadow, shape)
+                .background(Neo.colors.shadow.copy(alpha = if (enabled) 1f else 0.35f), shape)
         )
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .offset(x = shadowOffset - offset, y = shadowOffset - offset)
-                .background(backgroundColor, shape)
+                .background(fill, shape)
                 .border(2.5.dp, Neo.colors.border, shape)
         )
         Box(
@@ -90,8 +93,8 @@ fun NeoButton(
                 .padding(contentPadding),
             contentAlignment = Alignment.Center
         ) {
-            CompositionLocalProvider(LocalContentColor provides contentColor) {
-                ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(color = contentColor)) {
+            CompositionLocalProvider(LocalContentColor provides labelColor) {
+                ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(color = labelColor)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -100,7 +103,7 @@ fun NeoButton(
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
                                 strokeWidth = 2.5.dp,
-                                color = contentColor,
+                                color = labelColor,
                             )
                         }
                         content()

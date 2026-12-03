@@ -145,7 +145,7 @@ private fun TeamCard(team: TeamDto, onOpenChat: (String) -> Unit, onOpenProject:
                         Avatar(m.user?.name ?: "?", size = 32.dp, modifier = Modifier.offset(x = (i * 22).dp))
                     }
                 }
-                Spacer(Modifier.width(((active.take(5).size.coerceAtLeast(1) - 1) * 22 + 40).dp))
+                Spacer(Modifier.width(((active.take(5).size.coerceAtLeast(1) - 1) * 22 + 10).dp))
                 Text(
                     active.mapNotNull { it.user?.name?.substringBefore(' ') }.take(3).joinToString(", ") +
                         if (active.size > 3) " +${active.size - 3}" else "",

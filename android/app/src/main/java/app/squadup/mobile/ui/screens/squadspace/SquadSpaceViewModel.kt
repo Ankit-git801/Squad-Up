@@ -135,6 +135,7 @@ class SquadSpaceViewModel @Inject constructor(
         val channelId = s.channelId ?: return
         val body = s.draft.trim()
         if (body.isEmpty() || s.sending) return
+        if (s.editing != null && body == s.editing.body.trim()) { cancelEdit(); return } // nothing changed
         _state.value = s.copy(sending = true, sendError = null)
         viewModelScope.launch {
             val editing = s.editing

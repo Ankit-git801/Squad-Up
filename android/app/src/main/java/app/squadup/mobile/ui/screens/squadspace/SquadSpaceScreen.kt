@@ -48,6 +48,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -422,6 +424,9 @@ private fun Composer(
         s.sendError?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 6.dp))
         }
+        // Starting an edit puts the cursor straight into the message box.
+        val focus = remember { FocusRequester() }
+        LaunchedEffect(s.editing?.id) { if (s.editing != null) focus.requestFocus() }
         Row(verticalAlignment = Alignment.Bottom) {
             NeoTextField(
                 value = s.draft,
@@ -430,7 +435,7 @@ private fun Composer(
                 singleLine = false,
                 maxLines = 5,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).focusRequester(focus),
             )
             Spacer(Modifier.width(8.dp))
             NeoButton(

@@ -17,10 +17,13 @@ data class AppProperties(
     )
 
     data class LlmProperties(
-        val provider: String = "groq",
+        val provider: String = "gemini",
+        val geminiApiKey: String = "",
+        val geminiModel: String = "gemini-flash-lite-latest",
         val groqApiKey: String = "",
         val anthropicApiKey: String = "",
         val xaiApiKey: String = "",
+        val xaiModel: String = "grok-3-mini",
         val model: String = "",
         val anthropicModel: String = "claude-opus-5-5",
         val timeoutMs: Long = 20000,

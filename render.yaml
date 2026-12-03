@@ -16,14 +16,15 @@ services:
         fromDatabase:
           name: squadup-db
           property: connectionString
-      - key: LLM_PROVIDER
-        value: anthropic
-      - key: ANTHROPIC_API_KEY
-        sync: false # Claude key for the AI concierge; blank = deterministic heuristic ranking
-      - key: ANTHROPIC_MODEL
-        value: claude-opus-5-5
+      # AI concierge: fill in ANY ONE key below (whichever is set gets used; all blank = heuristic ranking).
       - key: GROQ_API_KEY
-        sync: false # optional fallback LLM provider
+        sync: false # Groq (free), key starts with gsk_
+      - key: XAI_API_KEY
+        sync: false # xAI Grok, key starts with xai-
+      - key: GEMINI_API_KEY
+        sync: false # Google Gemini (free tier) from aistudio.google.com
+      - key: ANTHROPIC_API_KEY
+        sync: false # Claude
       - key: SEED_ON_STARTUP
         value: "true" # seeds demo data automatically if the database is empty
       - key: FCM_CREDENTIALS_JSON

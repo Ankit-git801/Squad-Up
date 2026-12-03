@@ -22,10 +22,13 @@ app:
     expires-in-days: ${JWT_EXPIRES_IN_DAYS:7}
   cors-origins: ${CORS_ORIGINS:*}
   llm:
-    provider: ${LLM_PROVIDER:groq}
+    provider: ${LLM_PROVIDER:gemini}
+    gemini-api-key: ${GEMINI_API_KEY:}
+    gemini-model: ${GEMINI_MODEL:gemini-flash-lite-latest}
     groq-api-key: ${GROQ_API_KEY:}
     anthropic-api-key: ${ANTHROPIC_API_KEY:}
     xai-api-key: ${XAI_API_KEY:}
+    xai-model: ${XAI_MODEL:grok-3-mini}
     model: ${LLM_MODEL:}
     anthropic-model: ${ANTHROPIC_MODEL:claude-opus-5-5}
     timeout-ms: ${LLM_TIMEOUT_MS:20000}

@@ -67,23 +67,32 @@ class AiLlmClient(
         val top = scored.take(MAX_LLM_CANDIDATES)
         val prompt = buildPrompt(goal, targetSkills, top)
 
-        val providers = buildList {
-            val preferAnthropic = properties.llm.provider.equals("anthropic", ignoreCase = true)
-            val groq = properties.llm.groqApiKey.isNotBlank()
-            val claude = anthropic != null
-            if (preferAnthropic) {
-                if (claude) add("anthropic")
-                if (groq) add("groq")
-            } else {
-                if (groq) add("groq")
-                if (claude) add("anthropic")
-            }
+        val available = buildList {
+            if (properties.llm.geminiApiKey.isNotBlank()) add("gemini")
+            if (properties.llm.groqApiKey.isNotBlank()) add("groq")
+            if (properties.llm.xaiApiKey.isNotBlank()) add("xai")
+            if (anthropic != null) add("anthropic")
         }
+        // The configured provider goes first; the others act as fallbacks.
+        val preferred = properties.llm.provider.lowercase()
+        val providers = available.sortedBy { if (it == preferred) 0 else 1 }
 
         for (provider in providers) {
             val raw = runCatching {
                 when (provider) {
-                    "groq" -> callGroq(prompt)
+                    "gemini" -> callGemini(prompt)
+                    "groq" -> callOpenAiCompatible(
+                        "https://api.groq.com/openai/v1/chat/completions",
+                        properties.llm.groqApiKey,
+                        properties.llm.model.ifBlank { "llama-3.3-70b-versatile" },
+                        prompt,
+                    )
+                    "xai" -> callOpenAiCompatible(
+                        "https://api.x.ai/v1/chat/completions",
+                        properties.llm.xaiApiKey,
+                        properties.llm.xaiModel.ifBlank { "grok-3-mini" },
+                        prompt,
+                    )
                     else -> callAnthropic(prompt)
                 }
             }.onFailure { log.warn("LLM provider {} failed: {}", provider, it.message) }.getOrNull()
@@ -123,13 +132,34 @@ class AiLlmClient(
         """.trimIndent()
     }
 
-    private fun callGroq(prompt: String): String {
+    private fun callGemini(prompt: String): String {
         val headers = HttpHeaders().apply {
             contentType = MediaType.APPLICATION_JSON
-            setBearerAuth(properties.llm.groqApiKey)
+            set("x-goog-api-key", properties.llm.geminiApiKey)
         }
         val body = mapOf(
-            "model" to properties.llm.model.ifBlank { "llama-3.3-70b-versatile" },
+            "systemInstruction" to mapOf("parts" to listOf(mapOf("text" to SYSTEM_PROMPT))),
+            "contents" to listOf(mapOf("role" to "user", "parts" to listOf(mapOf("text" to prompt)))),
+            "generationConfig" to mapOf("temperature" to 0.2, "responseMimeType" to "application/json"),
+        )
+        val model = properties.llm.geminiModel.ifBlank { "gemini-flash-lite-latest" }
+        val res = restTemplate.postForObject(
+            "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent",
+            HttpEntity(body, headers),
+            JsonNode::class.java,
+        )
+        return res?.path("candidates")?.path(0)?.path("content")?.path("parts")
+            ?.joinToString("") { it.path("text").asText() }.orEmpty()
+    }
+
+    /** Groq and xAI (Grok) both expose the OpenAI chat-completions API. */
+    private fun callOpenAiCompatible(url: String, apiKey: String, model: String, prompt: String): String {
+        val headers = HttpHeaders().apply {
+            contentType = MediaType.APPLICATION_JSON
+            setBearerAuth(apiKey)
+        }
+        val body = mapOf(
+            "model" to model,
             "messages" to listOf(
                 mapOf("role" to "system", "content" to SYSTEM_PROMPT),
                 mapOf("role" to "user", "content" to prompt),
@@ -137,11 +167,7 @@ class AiLlmClient(
             "temperature" to 0.2,
             "response_format" to mapOf("type" to "json_object"),
         )
-        val res = restTemplate.postForObject(
-            "https://api.groq.com/openai/v1/chat/completions",
-            HttpEntity(body, headers),
-            JsonNode::class.java,
-        )
+        val res = restTemplate.postForObject(url, HttpEntity(body, headers), JsonNode::class.java)
         return res?.path("choices")?.path(0)?.path("message")?.path("content")?.asText().orEmpty()
     }
 

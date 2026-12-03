@@ -77,7 +77,8 @@ class AiLlmClient(
         val preferred = properties.llm.provider.lowercase()
         val providers = available.sortedBy { if (it == preferred) 0 else 1 }
 
-        for (provider in providers) {
+        // Each provider gets two attempts: free tiers (e.g. Gemini) intermittently return 429/503 "overloaded".
+        for (provider in providers.flatMap { listOf(it, it) }) {
             val raw = runCatching {
                 when (provider) {
                     "gemini" -> callGemini(prompt)

@@ -149,7 +149,7 @@ fun ProjectsFeedScreen(
                         }
                     }
                     items(state.projects, key = { it.id }) { p ->
-                        ProjectItemCard(project = p, onClick = { onProjectClick(p.id) })
+                        ProjectItemCard(project = p, onClick = { onProjectClick(p.id) }, viewerId = state.viewerId)
                     }
                     if (state.loadingMore) {
                         item {

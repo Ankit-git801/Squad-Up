@@ -18,8 +18,8 @@ val NeoOrange = Color(0xFFF97316)
 val NeoRed = Color(0xFFEF4444)
 val NeoRedLight = Color(0xFFFEE2E2)
 
-val NeoBackground = Color(0xFFFAF8F5)
-val NeoCardBackground = Color(0xFFFFFFFF)
+val NeoBackground = Color(0xFFFFF9DB)
+val NeoCardBackground = Color(0xFFFFFDF0)
 val NeoInkBlack = Color(0xFF121212)
 val NeoGray = Color(0xFFE2E8F0)
 val NeoMuted = Color(0xFF52525B)
@@ -51,7 +51,7 @@ val LightNeoColors = NeoColors(
     ink = NeoInkBlack,
     muted = NeoMuted,
     surface = NeoCardBackground,
-    surfaceAlt = Color(0xFFF4F1EC),
+    surfaceAlt = Color(0xFFFFF3C4),
     background = NeoBackground,
     isDark = false,
 )

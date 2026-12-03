@@ -31,6 +31,8 @@ data class FeedState(
     val error: String? = null,
     /** True when showing cached results because the network failed. */
     val offline: Boolean = false,
+    /** Signed-in user id, used to label the viewer's own projects. */
+    val viewerId: String? = null,
 )
 
 @HiltViewModel
@@ -44,7 +46,14 @@ class ProjectsViewModel @Inject constructor(
 
     private var loadJob: Job? = null
 
-    init { reload() }
+    init {
+        reload()
+        viewModelScope.launch {
+            (apiCall { api.getMe() } as? ApiResult.Ok)?.value?.id?.let { id ->
+                _state.value = _state.value.copy(viewerId = id)
+            }
+        }
+    }
 
     fun onQueryChange(q: String) {
         _state.value = _state.value.copy(query = q)

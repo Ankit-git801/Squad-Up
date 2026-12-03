@@ -202,7 +202,7 @@ fun DashboardScreen(
                     }
                 } else {
                     items(data.myProjects, key = { it.id }) { p ->
-                        ProjectItemCard(project = p, onClick = { onOpenProject(p.id) })
+                        ProjectItemCard(project = p, onClick = { onOpenProject(p.id) }, viewerId = data.profile.id)
                     }
                 }
 

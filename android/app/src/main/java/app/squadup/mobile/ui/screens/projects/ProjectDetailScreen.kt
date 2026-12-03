@@ -183,7 +183,7 @@ fun ProjectDetailScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     NeoBadge(prettyDomain(p.domain), androidx.compose.ui.graphics.Color.White)
                     Spacer(Modifier.width(6.dp))
-                    StatusBadge(p)
+                    StatusBadge(p, if (s.isOwner) p.ownerId else null)
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(p.title, style = MaterialTheme.typography.headlineMedium)

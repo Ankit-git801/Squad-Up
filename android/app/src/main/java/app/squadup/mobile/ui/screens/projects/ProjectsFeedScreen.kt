@@ -58,6 +58,7 @@ import app.squadup.mobile.ui.theme.NeoGreen
 import app.squadup.mobile.ui.theme.NeoGreenLight
 import app.squadup.mobile.ui.theme.NeoGray
 import app.squadup.mobile.ui.theme.NeoOrange
+import app.squadup.mobile.ui.theme.NeoYellow
 import app.squadup.mobile.ui.theme.accentFor
 import app.squadup.mobile.ui.util.DOMAINS
 import app.squadup.mobile.ui.util.prettyDomain
@@ -173,13 +174,13 @@ fun ProjectsFeedScreen(
 
 /** Project summary card shared by the feed and the dashboard. */
 @Composable
-fun ProjectItemCard(project: ProjectDto, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ProjectItemCard(project: ProjectDto, onClick: () -> Unit, modifier: Modifier = Modifier, viewerId: String? = null) {
     NeoCard(modifier.fillMaxWidth(), onClick = onClick) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 NeoBadge(prettyDomain(project.domain), accentFor(project.domain))
                 Spacer(Modifier.width(6.dp))
-                StatusBadge(project)
+                StatusBadge(project, viewerId)
                 Spacer(Modifier.weight(1f))
                 Text(relativeTime(project.createdAt), style = MaterialTheme.typography.labelSmall, color = Neo.colors.muted)
             }
@@ -220,15 +221,16 @@ fun ProjectItemCard(project: ProjectDto, onClick: () -> Unit, modifier: Modifier
             }
             project.owner?.name?.takeIf { it.isNotBlank() }?.let {
                 Spacer(Modifier.height(6.dp))
-                Text("by $it", style = MaterialTheme.typography.bodySmall, color = Neo.colors.muted)
+                Text(if (project.ownerId == viewerId) "by you" else "by $it", style = MaterialTheme.typography.bodySmall, color = Neo.colors.muted)
             }
         }
     }
 }
 
 @Composable
-fun StatusBadge(project: ProjectDto) {
+fun StatusBadge(project: ProjectDto, viewerId: String? = null) {
     when {
+        viewerId != null && project.ownerId == viewerId -> NeoBadge("Yours", NeoYellow)
         project.viewerIsMember -> NeoBadge("Joined", NeoGreen)
         project.status == "open" -> NeoBadge("Open", NeoGreenLight)
         project.status == "full" -> NeoBadge("Full", NeoOrange)

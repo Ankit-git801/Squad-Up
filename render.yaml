@@ -3,6 +3,7 @@ services:
   - type: web
     name: squadup-api
     runtime: docker
+    plan: free
     rootDir: backend
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
@@ -16,11 +17,13 @@ services:
           name: squadup-db
           property: connectionString
       - key: LLM_PROVIDER
-        value: groq
-      - key: GROQ_API_KEY
-        sync: false # optional: without it the concierge runs in deterministic fallback mode
+        value: anthropic
       - key: ANTHROPIC_API_KEY
-        sync: false # optional alternative LLM provider
+        sync: false # Claude key for the AI concierge; blank = deterministic heuristic ranking
+      - key: ANTHROPIC_MODEL
+        value: claude-opus-5-5
+      - key: GROQ_API_KEY
+        sync: false # optional fallback LLM provider
       - key: SEED_ON_STARTUP
         value: "true" # seeds demo data automatically if the database is empty
       - key: FCM_CREDENTIALS_JSON

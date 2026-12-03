@@ -66,7 +66,7 @@ object NetworkModule {
             .addInterceptor(logging)
             .connectTimeout(15, TimeUnit.SECONDS)
             // The AI concierge may wait on an LLM, so reads get extra headroom.
-            .readTimeout(45, TimeUnit.SECONDS)
+            .readTimeout(90, TimeUnit.SECONDS) // Render free tier cold-starts in ~1 min
             .pingInterval(25, TimeUnit.SECONDS)
             .build()
     }

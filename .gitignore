@@ -1,0 +1,21 @@
+# Gradle / JVM / Android
+.gradle/
+build/
+**/build/
+*.iml
+.idea/
+local.properties
+*.jks
+*.keystore
+!android/app/debug.keystore
+
+# Local env & data
+.env
+backend/.env
+backend/.data/
+android/.cxx/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

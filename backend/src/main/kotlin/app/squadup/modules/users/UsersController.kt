@@ -48,8 +48,10 @@ class UsersController(private val usersService: UsersService) {
         @RequestParam(defaultValue = "1") page: Int,
         @RequestParam(defaultValue = "20") limit: Int,
     ): PagedResponse<UserProfileDto> {
-        val rows = usersService.search(q, skill, page, limit)
-        return toPaged(rows, page, limit)
+        val safePage = page.coerceAtLeast(1)
+        val safeLimit = limit.coerceIn(1, 50)
+        val rows = usersService.search(q, skill, safePage, safeLimit)
+        return toPaged(rows, safePage, safeLimit)
     }
 
     @GetMapping("/users/{id}")

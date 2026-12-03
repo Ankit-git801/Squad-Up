@@ -13,47 +13,59 @@ import javax.inject.Singleton
 
 private val Context.dataStore by preferencesDataStore("squadup_user_prefs")
 
+/** Snapshot of everything the app shell needs before deciding the first screen. */
+data class AppPrefs(
+    val token: String?,
+    val biometricEnabled: Boolean,
+    val darkMode: Boolean?,
+)
+
 @Singleton
 class UserPreferences @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
-    private val TOKEN_KEY = stringPreferencesKey("jwt_token")
-    private val BIOMETRIC_ENABLED_KEY = booleanPreferencesKey("biometric_enabled")
-    private val DARK_MODE_KEY = booleanPreferencesKey("dark_mode")
+    private val tokenKey = stringPreferencesKey("jwt_token")
+    private val biometricKey = booleanPreferencesKey("biometric_enabled")
+    private val darkModeKey = booleanPreferencesKey("dark_mode")
 
-    val tokenFlow: Flow<String?> = context.dataStore.data.map { prefs ->
-        prefs[TOKEN_KEY]
+    val prefsFlow: Flow<AppPrefs> = context.dataStore.data.map { prefs ->
+        AppPrefs(
+            token = prefs[tokenKey],
+            biometricEnabled = prefs[biometricKey] ?: false,
+            darkMode = prefs[darkModeKey],
+        )
     }
 
-    val biometricEnabledFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
-        prefs[BIOMETRIC_ENABLED_KEY] ?: false
-    }
+    val tokenFlow: Flow<String?> = context.dataStore.data.map { it[tokenKey] }
 
-    val darkModeFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
-        prefs[DARK_MODE_KEY] ?: false
-    }
+    val biometricEnabledFlow: Flow<Boolean> = context.dataStore.data.map { it[biometricKey] ?: false }
+
+    /** null = follow the system setting. */
+    val darkModeFlow: Flow<Boolean?> = context.dataStore.data.map { it[darkModeKey] }
 
     suspend fun saveToken(token: String) {
-        context.dataStore.edit { prefs ->
-            prefs[TOKEN_KEY] = token
-        }
+        context.dataStore.edit { it[tokenKey] = token }
     }
 
     suspend fun clearToken() {
-        context.dataStore.edit { prefs ->
-            prefs.remove(TOKEN_KEY)
+        context.dataStore.edit { it.remove(tokenKey) }
+    }
+
+    /** Signing out also turns off the app lock so the next user isn't prompted for someone else's biometrics. */
+    suspend fun signOut() {
+        context.dataStore.edit {
+            it.remove(tokenKey)
+            it.remove(biometricKey)
         }
     }
 
     suspend fun setBiometricEnabled(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[BIOMETRIC_ENABLED_KEY] = enabled
-        }
+        context.dataStore.edit { it[biometricKey] = enabled }
     }
 
-    suspend fun setDarkMode(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[DARK_MODE_KEY] = enabled
+    suspend fun setDarkMode(enabled: Boolean?) {
+        context.dataStore.edit {
+            if (enabled == null) it.remove(darkModeKey) else it[darkModeKey] = enabled
         }
     }
 }

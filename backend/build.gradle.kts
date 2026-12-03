@@ -36,6 +36,9 @@ dependencies {
     // Embedded PostgreSQL for zero-install local dev & tests when DATABASE_URL is unset
     implementation("io.zonky.test:embedded-postgres:2.1.0")
 
+    // Official Anthropic SDK (AI Concierge reasoning)
+    implementation("com.anthropic:anthropic-java:3.3.0")
+
     // JWT (HS256)
     implementation("io.jsonwebtoken:jjwt-api:0.12.6")
     runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.6")

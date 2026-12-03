@@ -20,7 +20,7 @@ class NotificationsController(
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) since: Instant?,
         @RequestParam(defaultValue = "20") limit: Int,
     ): List<NotificationDto> =
-        notificationsService.getNotifications(currentUserId(), since, limit)
+        notificationsService.getNotifications(currentUserId(), since, limit.coerceIn(1, 100))
 
     @GetMapping("/notifications/unread-count")
     fun getUnreadCount(): Map<String, Int> =

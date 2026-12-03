@@ -21,6 +21,14 @@ class ProjectsRepository(
         val roles = findRolesForProject(projectId)
         val owner = if (includeOwner) usersRepo.findById(ownerId) else null
         val joinCode = runCatching { rs.getString("join_code") }.getOrNull()
+        val memberCount = jdbc.queryForObject(
+            """
+            SELECT COUNT(*) FROM team_members tm JOIN teams t ON t.id = tm.team_id
+            WHERE t.project_id = ? AND tm.status = 'active'
+            """.trimIndent(),
+            Int::class.java,
+            projectId,
+        ) ?: 0
 
         ProjectDto(
             id = projectId,
@@ -34,6 +42,7 @@ class ProjectsRepository(
             owner = owner,
             joinCode = joinCode,
             createdAt = rs.getTimestamp("created_at").toInstant(),
+            memberCount = memberCount,
         )
     }
 
@@ -228,17 +237,66 @@ class ProjectsRepository(
         userId,
     ) ?: 0) > 0
 
+    /** Upserts a membership row; an existing active member is never downgraded (see the WHERE clause). */
     fun addTeamMember(teamId: UUID, userId: UUID, role: String, status: String) {
         jdbc.update(
             """
             INSERT INTO team_members (team_id, user_id, role, status)
             VALUES (?, ?, ?, ?)
             ON CONFLICT (team_id, user_id) DO UPDATE SET status = EXCLUDED.status, role = EXCLUDED.role
+            WHERE team_members.status <> 'active'
             """.trimIndent(),
             teamId,
             userId,
             role,
             status,
         )
+    }
+
+    fun memberStatus(teamId: UUID, userId: UUID): String? = jdbc.query(
+        "SELECT status FROM team_members WHERE team_id = ? AND user_id = ?",
+        { rs, _ -> rs.getString("status") },
+        teamId,
+        userId,
+    ).firstOrNull()
+
+    fun findActiveMemberIds(teamId: UUID): List<UUID> = jdbc.query(
+        "SELECT user_id FROM team_members WHERE team_id = ? AND status = 'active'",
+        { rs, _ -> rs.getUuid("user_id") },
+        teamId,
+    )
+
+    fun countActiveMembers(teamId: UUID): Int = jdbc.queryForObject(
+        "SELECT COUNT(*) FROM team_members WHERE team_id = ? AND status = 'active'",
+        Int::class.java,
+        teamId,
+    ) ?: 0
+
+    fun findByOwner(ownerId: UUID): List<ProjectDto> = jdbc.query(
+        """
+        SELECT p.id, p.owner_id, p.title, p.domain, p.description, p.status, p.team_size, p.created_at, t.join_code
+        FROM projects p
+        LEFT JOIN teams t ON t.project_id = p.id
+        WHERE p.owner_id = ?
+        ORDER BY p.created_at DESC
+        """.trimIndent(),
+        projectRowMapper(true),
+        ownerId,
+    )
+
+    /** Project ids (from [projectIds]) whose team [userId] is an active member of. */
+    fun memberProjectIds(userId: UUID, projectIds: Collection<UUID>): Set<UUID> {
+        if (projectIds.isEmpty()) return emptySet()
+        val placeholders = projectIds.joinToString(",") { "?" }
+        return jdbc.query(
+            """
+            SELECT t.project_id FROM teams t
+            JOIN team_members tm ON tm.team_id = t.id
+            WHERE tm.user_id = ? AND tm.status = 'active' AND t.project_id IN ($placeholders)
+            """.trimIndent(),
+            { rs, _ -> rs.getUuid("project_id") },
+            userId,
+            *projectIds.toTypedArray(),
+        ).toSet()
     }
 }

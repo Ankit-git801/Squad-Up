@@ -52,3 +52,17 @@ data class SendChannelMessageRequest(
 data class AddReactionRequest(
     val emoji: String,
 )
+
+data class EditChannelMessageRequest(
+    val body: String,
+)
+
+/** Payload broadcast by the backend on /topic/workspace.{id} and /topic/channel.{id}. */
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class RealtimePayload(
+    val type: String = "",
+    val workspaceId: String = "",
+    val channelId: String? = null,
+    val message: ChannelMessageDto? = null,
+    val userId: String? = null,
+)

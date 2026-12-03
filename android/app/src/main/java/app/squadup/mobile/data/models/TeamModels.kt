@@ -21,3 +21,7 @@ data class TeamDto(
     val members: List<TeamMemberDto> = emptyList(),
     val createdAt: String = "",
 )
+
+data class RespondInviteRequest(
+    val accept: Boolean,
+)

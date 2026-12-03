@@ -17,8 +17,7 @@ class DashboardService(
 
     fun getDashboard(userId: UUID): DashboardSummaryDto {
         val profile = usersService.getSelf(userId)
-        val myProjects = projectsService.searchProjects(domain = null, status = null, q = null, page = 1, limit = 50)
-            .filter { it.ownerId == userId }
+        val myProjects = projectsService.projectsOwnedBy(userId)
         val myTeams = teamsService.getMyTeams(userId)
         val notifications = notificationsService.getNotifications(userId, since = null, limit = 5)
         val unreadCount = notificationsService.getUnreadCount(userId)

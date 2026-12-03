@@ -2,6 +2,7 @@ package app.squadup.modules.ai
 
 import app.squadup.modules.users.UserProfileDto
 import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Size
 import java.time.Instant
 import java.util.UUID
 
@@ -27,6 +28,7 @@ data class ProposalResult(
     val candidateScores: List<CandidateScoreDto>,
     val traceSteps: List<TraceStep>,
     val llmProviderUsed: String,
+    val targetSkills: List<String> = emptyList(),
 )
 
 data class AgentProposalDto(
@@ -41,9 +43,10 @@ data class AgentProposalDto(
 )
 
 data class GenerateProposalRequest(
-    @field:NotBlank
+    @field:NotBlank @field:Size(max = 500)
     val goal: String,
     val projectId: UUID? = null,
+    @field:Size(max = 15)
     val targetSkills: List<String> = emptyList(),
 )
 
@@ -52,5 +55,6 @@ data class ProposalDecisionRequest(
 )
 
 data class RedraftProposalRequest(
+    @field:NotBlank @field:Size(max = 300)
     val feedback: String,
 )

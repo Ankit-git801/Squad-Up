@@ -23,6 +23,14 @@ data class ProjectDto(
     val owner: UserProfileDto? = null,
     val joinCode: String? = null,
     val createdAt: String = "",
+    val memberCount: Int = 0,
+    val viewerIsMember: Boolean = false,
+)
+
+data class UpdateProjectRequest(
+    val title: String? = null,
+    val description: String? = null,
+    val status: String? = null,
 )
 
 data class RoleInput(

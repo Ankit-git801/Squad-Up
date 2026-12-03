@@ -2,127 +2,130 @@ package app.squadup.mobile.ui.screens.projects
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.squadup.mobile.data.api.ApiResult
 import app.squadup.mobile.data.api.ApiService
+import app.squadup.mobile.data.api.apiCall
 import app.squadup.mobile.data.db.ProjectDao
-import app.squadup.mobile.data.db.ProjectEntity
-import app.squadup.mobile.data.models.CreateProjectRequest
+import app.squadup.mobile.data.db.toDto
+import app.squadup.mobile.data.db.toEntity
 import app.squadup.mobile.data.models.ProjectDto
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+data class FeedState(
+    val projects: List<ProjectDto> = emptyList(),
+    val query: String = "",
+    val domain: String? = null,
+    val openOnly: Boolean = false,
+    val loading: Boolean = true,
+    val refreshing: Boolean = false,
+    val loadingMore: Boolean = false,
+    val hasMore: Boolean = false,
+    val page: Int = 1,
+    val error: String? = null,
+    /** True when showing cached results because the network failed. */
+    val offline: Boolean = false,
+)
+
 @HiltViewModel
 class ProjectsViewModel @Inject constructor(
-    private val apiService: ApiService,
-    private val projectDao: ProjectDao
+    private val api: ApiService,
+    private val projectDao: ProjectDao,
 ) : ViewModel() {
 
-    private val _projects = MutableStateFlow<List<ProjectDto>>(emptyList())
-    val projects: StateFlow<List<ProjectDto>> = _projects.asStateFlow()
+    private val _state = MutableStateFlow(FeedState())
+    val state: StateFlow<FeedState> = _state.asStateFlow()
 
-    private val _isLoading = MutableStateFlow(false)
-    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+    private var loadJob: Job? = null
 
-    private val _selectedProject = MutableStateFlow<ProjectDto?>(null)
-    val selectedProject: StateFlow<ProjectDto?> = _selectedProject.asStateFlow()
+    init { reload() }
 
-    private val _joinStatusMessage = MutableStateFlow<String?>(null)
-    val joinStatusMessage: StateFlow<String?> = _joinStatusMessage.asStateFlow()
-
-    init {
-        loadProjects()
+    fun onQueryChange(q: String) {
+        _state.value = _state.value.copy(query = q)
+        reload(debounceMs = 350)
     }
 
-    fun loadProjects(domain: String? = null, query: String? = null) {
-        viewModelScope.launch {
-            _isLoading.value = true
-            runCatching {
-                val res = apiService.searchProjects(domain = domain, q = query)
-                if (res.isSuccessful && res.body() != null) {
-                    val fetched = res.body()!!.items
-                    _projects.value = fetched
-                    // Cache offline
-                    projectDao.clearAll()
-                    projectDao.insertAll(fetched.map {
-                        ProjectEntity(
-                            id = it.id,
-                            title = it.title,
-                            domain = it.domain,
-                            description = it.description,
-                            status = it.status,
-                            teamSize = it.teamSize,
-                            ownerName = it.owner?.name ?: "",
-                            joinCode = it.joinCode,
-                            createdAt = it.createdAt
-                        )
-                    })
-                }
+    fun onDomainSelected(domain: String?) {
+        _state.value = _state.value.copy(domain = domain)
+        reload()
+    }
+
+    fun onOpenOnlyToggled() {
+        _state.value = _state.value.copy(openOnly = !_state.value.openOnly)
+        reload()
+    }
+
+    fun refresh() = reload(refresh = true)
+
+    /** Cancels any in-flight search so results never arrive out of order. */
+    fun reload(debounceMs: Long = 0, refresh: Boolean = false) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            if (debounceMs > 0) delay(debounceMs)
+            val s = _state.value
+            _state.value = s.copy(loading = !refresh, refreshing = refresh, error = null)
+            val res = apiCall {
+                api.searchProjects(
+                    domain = s.domain,
+                    status = if (s.openOnly) "open" else null,
+                    q = s.query.trim().ifBlank { null },
+                    page = 1,
+                    limit = PAGE_SIZE,
+                )
             }
-            _isLoading.value = false
-        }
-    }
-
-    fun loadProjectDetail(id: String) {
-        viewModelScope.launch {
-            _isLoading.value = true
-            runCatching {
-                val res = apiService.getProject(id)
-                if (res.isSuccessful) {
-                    _selectedProject.value = res.body()
+            when (res) {
+                is ApiResult.Ok -> {
+                    _state.value = _state.value.copy(
+                        projects = res.value.items, hasMore = res.value.hasMore, page = 1,
+                        loading = false, refreshing = false, offline = false,
+                    )
+                    // Cache the unfiltered first page for offline browsing.
+                    if (s.domain == null && s.query.isBlank() && !s.openOnly) {
+                        runCatching { projectDao.replaceAll(res.value.items.map { it.toEntity() }) }
+                    }
                 }
-            }
-            _isLoading.value = false
-        }
-    }
-
-    fun createProject(request: CreateProjectRequest, onSuccess: (ProjectDto) -> Unit) {
-        viewModelScope.launch {
-            _isLoading.value = true
-            runCatching {
-                val res = apiService.createProject(request)
-                if (res.isSuccessful && res.body() != null) {
-                    onSuccess(res.body()!!)
-                    loadProjects()
+                is ApiResult.Err -> {
+                    val cached = if (res.code == null) runCatching { projectDao.getAll() }.getOrDefault(emptyList()) else emptyList()
+                    _state.value = _state.value.copy(
+                        projects = cached.map { it.toDto() },
+                        loading = false, refreshing = false, hasMore = false,
+                        offline = cached.isNotEmpty(),
+                        error = if (cached.isEmpty()) res.message else null,
+                    )
                 }
-            }
-            _isLoading.value = false
-        }
-    }
-
-    fun joinProject(id: String) {
-        viewModelScope.launch {
-            runCatching {
-                val res = apiService.joinProject(id)
-                if (res.isSuccessful && res.body() != null) {
-                    _joinStatusMessage.value = res.body()!!.message
-                } else {
-                    _joinStatusMessage.value = "Failed to join project"
-                }
-            }.onFailure { ex ->
-                _joinStatusMessage.value = ex.message
             }
         }
     }
 
-    fun joinByCode(code: String, onComplete: (Boolean, String) -> Unit) {
+    fun loadMore() {
+        val s = _state.value
+        if (!s.hasMore || s.loadingMore || s.loading) return
+        _state.value = s.copy(loadingMore = true)
         viewModelScope.launch {
-            runCatching {
-                val res = apiService.joinByCode(code)
-                if (res.isSuccessful && res.body() != null) {
-                    onComplete(true, res.body()!!.message)
-                } else {
-                    onComplete(false, "Invalid or expired join code")
-                }
-            }.onFailure { ex ->
-                onComplete(false, ex.message ?: "Network error")
+            val next = s.page + 1
+            val res = apiCall {
+                api.searchProjects(
+                    domain = s.domain, status = if (s.openOnly) "open" else null,
+                    q = s.query.trim().ifBlank { null }, page = next, limit = PAGE_SIZE,
+                )
+            }
+            _state.value = when (res) {
+                is ApiResult.Ok -> _state.value.copy(
+                    projects = (_state.value.projects + res.value.items).distinctBy { it.id },
+                    page = next, hasMore = res.value.hasMore, loadingMore = false,
+                )
+                is ApiResult.Err -> _state.value.copy(loadingMore = false)
             }
         }
     }
 
-    fun clearJoinStatus() {
-        _joinStatusMessage.value = null
+    private companion object {
+        const val PAGE_SIZE = 20
     }
 }

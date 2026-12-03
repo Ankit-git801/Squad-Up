@@ -20,10 +20,22 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         manifestPlaceholders["appScheme"] = "squadup"
+
+        // Backend base URL. Empty = auto: emulator -> http://10.0.2.2:4000/, USB device -> http://127.0.0.1:4000/
+        // (run `adb reverse tcp:4000 tcp:4000`). Override: ./gradlew assembleDebug -PsquadupApiUrl=https://api.example.com/
+        val apiUrl = (project.findProperty("squadupApiUrl") as String?)
+            ?.let { if (it.endsWith("/")) it else "$it/" }
+            ?: ""
+        buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
     }
 
     buildTypes {
+        debug {
+            // Plain-HTTP is only needed to reach a local dev server.
+            manifestPlaceholders["usesCleartextTraffic"] = "true"
+        }
         release {
+            manifestPlaceholders["usesCleartextTraffic"] = "false"
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -43,6 +55,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -50,6 +63,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
@@ -67,6 +81,7 @@ dependencies {
     // Retrofit & OkHttp
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.jackson)
+    implementation(libs.jackson.module.kotlin)
     implementation(libs.okhttp.logging.interceptor)
 
     // Room

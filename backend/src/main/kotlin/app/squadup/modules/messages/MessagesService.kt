@@ -1,6 +1,7 @@
 package app.squadup.modules.messages
 
 import app.squadup.config.AppException
+import app.squadup.config.RateLimitService
 import app.squadup.modules.notifications.CreateNotificationInput
 import app.squadup.modules.notifications.NotificationsService
 import app.squadup.modules.users.UsersRepository
@@ -13,10 +14,13 @@ class MessagesService(
     private val messagesRepo: MessagesRepository,
     private val usersRepo: UsersRepository,
     private val notificationsService: NotificationsService,
+    private val rateLimit: RateLimitService,
 ) {
 
     @Transactional
     fun sendMessage(fromUserId: UUID, input: SendMessageRequest): DirectMessageDto {
+        if (input.toId == fromUserId) throw AppException.badRequest("You can't message yourself")
+        rateLimit.checkOutreach(fromUserId.toString())
         val recipient = usersRepo.findById(input.toId)
             ?: throw AppException.notFound("Recipient user")
 
@@ -45,7 +49,7 @@ class MessagesService(
     }
 
     fun getThread(userId: UUID, partnerId: UUID, limit: Int = 50): List<DirectMessageDto> =
-        messagesRepo.findThread(userId, partnerId, limit).reversed()
+        messagesRepo.findThread(userId, partnerId, limit.coerceIn(1, 100)).reversed()
 
     fun getConversations(userId: UUID): List<ConversationSummaryDto> =
         messagesRepo.findConversations(userId)

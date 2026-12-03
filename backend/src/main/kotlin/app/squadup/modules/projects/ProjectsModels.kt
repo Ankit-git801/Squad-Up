@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
+import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 import java.time.Instant
 import java.util.UUID
@@ -29,12 +30,16 @@ data class ProjectDto(
     val owner: UserProfileDto? = null,
     val joinCode: String? = null,
     val createdAt: Instant,
+    /** Number of active team members (including the owner). */
+    val memberCount: Int = 0,
+    /** Whether the requesting user is an active member of this project's team. */
+    val viewerIsMember: Boolean = false,
 )
 
 data class RoleInput(
     @field:NotBlank @field:Size(max = 60)
     val role: String,
-    @field:NotEmpty
+    @field:NotEmpty @field:Size(max = 15)
     val skills: List<String>,
 )
 
@@ -47,7 +52,7 @@ data class CreateProjectRequest(
     val description: String = "",
     @field:Min(2) @field:Max(10)
     val teamSize: Int = 4,
-    @field:Valid @field:NotEmpty
+    @field:Valid @field:NotEmpty @field:Size(max = 10)
     val roles: List<RoleInput>,
 )
 
@@ -56,6 +61,7 @@ data class UpdateProjectRequest(
     val title: String? = null,
     @field:Size(max = 2000)
     val description: String? = null,
+    @field:Pattern(regexp = "open|full|closed", message = "must be open, full or closed")
     val status: String? = null,
 )
 

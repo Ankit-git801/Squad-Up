@@ -27,6 +27,7 @@ data class ProposalResult(
     val candidateScores: List<CandidateScoreDto> = emptyList(),
     val traceSteps: List<TraceStep> = emptyList(),
     val llmProviderUsed: String = "",
+    val targetSkills: List<String> = emptyList(),
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)

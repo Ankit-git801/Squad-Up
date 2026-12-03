@@ -1,6 +1,10 @@
 package app.squadup.config
 
+import app.squadup.modules.squadspace.SquadSpaceService
 import org.springframework.context.annotation.Configuration
+import org.springframework.context.annotation.Lazy
+import org.springframework.messaging.MessagingException
+import java.util.UUID
 import org.springframework.messaging.Message
 import org.springframework.messaging.MessageChannel
 import org.springframework.messaging.simp.config.ChannelRegistration
@@ -18,6 +22,8 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 @EnableWebSocketMessageBroker
 class WebSocketConfig(
     private val jwtService: JwtService,
+    // @Lazy breaks the cycle: SquadSpaceService needs the SimpMessagingTemplate this config creates.
+    @Lazy private val squadSpaceService: SquadSpaceService,
 ) : WebSocketMessageBrokerConfigurer {
 
     override fun configureMessageBroker(registry: MessageBrokerRegistry) {
@@ -45,13 +51,22 @@ class WebSocketConfig(
                         authHeader != null -> authHeader.trim()
                         else -> null
                     }
-                    if (!rawToken.isNullOrEmpty()) {
-                        val userId = jwtService.verifyUserId(rawToken)
-                        if (userId != null) {
-                            val auth = UsernamePasswordAuthenticationToken(userId, null, emptyList())
-                            accessor.user = auth
-                        }
+                    val userId = rawToken?.takeIf { it.isNotEmpty() }?.let { jwtService.verifyUserId(it) }
+                        ?: throw MessagingException("Unauthorized: a valid token is required to connect")
+                    accessor.user = UsernamePasswordAuthenticationToken(userId, null, emptyList())
+                }
+                if (accessor != null && StompCommand.SUBSCRIBE == accessor.command) {
+                    // Topics carry private team chat, so every subscription is checked against membership.
+                    val userId = (accessor.user as? UsernamePasswordAuthenticationToken)?.principal as? UUID
+                        ?: throw MessagingException("Unauthorized")
+                    val destination = accessor.destination.orEmpty()
+                    if (!squadSpaceService.canSubscribe(destination, userId)) {
+                        throw MessagingException("Forbidden: not a member of $destination")
                     }
+                }
+                if (accessor != null && StompCommand.SEND == accessor.command) {
+                    // No client-to-server message handlers exist; reject direct publishes to broker topics.
+                    throw MessagingException("Sending over STOMP is not supported; use the REST API")
                 }
                 return message
             }

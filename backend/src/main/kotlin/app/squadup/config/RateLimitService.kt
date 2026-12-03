@@ -26,6 +26,10 @@ class RateLimitService(
         val now = System.currentTimeMillis()
         val cutoff = now - 60_000L
         val timestamps = buckets.computeIfAbsent(bucketKey) { mutableListOf() }
+        if (buckets.size > MAX_BUCKETS) {
+            // Bound memory: drop buckets with no activity in the last minute.
+            buckets.entries.removeIf { (_, ts) -> synchronized(ts) { ts.all { it < cutoff } } }
+        }
         synchronized(timestamps) {
             timestamps.removeIf { it < cutoff }
             if (timestamps.size >= limit) {
@@ -33,5 +37,9 @@ class RateLimitService(
             }
             timestamps.add(now)
         }
+    }
+
+    companion object {
+        private const val MAX_BUCKETS = 10_000
     }
 }

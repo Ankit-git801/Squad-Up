@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="squad_background">#FFFAF8F5</color>
+    <color name="squad_yellow">#FFFFE600</color>
+    <color name="squad_ink">#FF121212</color>
+</resources>

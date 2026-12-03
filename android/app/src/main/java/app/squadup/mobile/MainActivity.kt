@@ -1,14 +1,17 @@
 package app.squadup.mobile
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.collectAsState
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.fragment.app.FragmentActivity
-import app.squadup.mobile.data.api.ApiService
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.squadup.mobile.data.datastore.UserPreferences
 import app.squadup.mobile.data.security.BiometricAuthManager
-import app.squadup.mobile.ui.navigation.AppNavigation
+import app.squadup.mobile.ui.navigation.AppRoot
 import app.squadup.mobile.ui.theme.SquadUpTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -17,26 +20,40 @@ import javax.inject.Inject
 class MainActivity : FragmentActivity() {
 
     @Inject
-    lateinit var apiService: ApiService
-
-    @Inject
     lateinit var userPreferences: UserPreferences
 
     @Inject
     lateinit var biometricAuthManager: BiometricAuthManager
 
+    /** Join code from a `squadup://join/{code}` link, consumed once the user is signed in. */
+    private val pendingJoinCode = mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent {
-            val darkMode by userPreferences.darkModeFlow.collectAsState(initial = false)
+        enableEdgeToEdge()
+        if (savedInstanceState == null) handleIntent(intent)
 
-            SquadUpTheme(darkTheme = darkMode) {
-                AppNavigation(
-                    apiService = apiService,
-                    userPreferences = userPreferences,
-                    biometricAuthManager = biometricAuthManager
+        setContent {
+            val darkPref by userPreferences.darkModeFlow.collectAsStateWithLifecycle(initialValue = null)
+            SquadUpTheme(darkTheme = darkPref ?: isSystemInDarkTheme()) {
+                AppRoot(
+                    biometricAuthManager = biometricAuthManager,
+                    pendingJoinCode = pendingJoinCode.value,
+                    onJoinCodeConsumed = { pendingJoinCode.value = null },
                 )
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme == "squadup" && data.host == "join") {
+            data.lastPathSegment?.trim()?.takeIf { it.isNotEmpty() }?.let { pendingJoinCode.value = it.uppercase() }
         }
     }
 }

@@ -27,6 +27,7 @@ app:
     anthropic-api-key: ${ANTHROPIC_API_KEY:}
     xai-api-key: ${XAI_API_KEY:}
     model: ${LLM_MODEL:}
+    anthropic-model: ${ANTHROPIC_MODEL:claude-opus-5-5}
     timeout-ms: ${LLM_TIMEOUT_MS:20000}
   rate-limit:
     agent-runs-per-minute: ${AGENT_RUNS_PER_MINUTE:6}

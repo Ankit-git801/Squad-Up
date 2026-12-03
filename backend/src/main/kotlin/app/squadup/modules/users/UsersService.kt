@@ -2,6 +2,7 @@ package app.squadup.modules.users
 
 import app.squadup.config.AppException
 import app.squadup.config.JwtService
+import app.squadup.config.RateLimitService
 import app.squadup.lib.Domains
 import app.squadup.lib.SocialUrls
 import org.springframework.security.crypto.password.PasswordEncoder
@@ -14,11 +15,13 @@ class UsersService(
     private val usersRepo: UsersRepository,
     private val passwordEncoder: PasswordEncoder,
     private val jwtService: JwtService,
+    private val rateLimit: RateLimitService,
 ) {
 
     @Transactional
     fun register(input: RegisterRequest): AuthResponse {
         val email = input.email.trim().lowercase()
+        rateLimit.checkAuth("register:$email")
         if (usersRepo.findCredentialsByEmail(email) != null) {
             throw AppException.conflict("Email is already registered")
         }
@@ -41,6 +44,7 @@ class UsersService(
 
     fun login(input: LoginRequest): AuthResponse {
         val email = input.email.trim().lowercase()
+        rateLimit.checkAuth("login:$email")
         val credentials = usersRepo.findCredentialsByEmail(email)
             ?: throw AppException.unauthorized("Invalid email or password")
 

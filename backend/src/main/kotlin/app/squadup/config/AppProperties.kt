@@ -22,6 +22,7 @@ data class AppProperties(
         val anthropicApiKey: String = "",
         val xaiApiKey: String = "",
         val model: String = "",
+        val anthropicModel: String = "claude-opus-5-5",
         val timeoutMs: Long = 20000,
     )
 

@@ -19,3 +19,7 @@ android/.cxx/
 # OS
 .DS_Store
 Thumbs.db
+
+# Kotlin compiler caches
+.kotlin/
+**/.kotlin/

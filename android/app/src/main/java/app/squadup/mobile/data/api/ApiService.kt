@@ -1,6 +1,10 @@
 package app.squadup.mobile.data.api
 
+import app.squadup.mobile.data.models.AddReactionRequest
 import app.squadup.mobile.data.models.AgentProposalDto
+import app.squadup.mobile.data.models.EditChannelMessageRequest
+import app.squadup.mobile.data.models.RespondInviteRequest
+import app.squadup.mobile.data.models.UpdateProjectRequest
 import app.squadup.mobile.data.models.AuthResponse
 import app.squadup.mobile.data.models.ChannelDto
 import app.squadup.mobile.data.models.ChannelMessageDto
@@ -75,12 +79,24 @@ interface ApiService {
     @POST("projects/join-code/{code}")
     suspend fun joinByCode(@Path("code") code: String): Response<JoinProjectResponse>
 
+    @PUT("projects/{id}")
+    suspend fun updateProject(@Path("id") id: String, @Body body: UpdateProjectRequest): Response<ProjectDto>
+
+    @DELETE("projects/{id}")
+    suspend fun deleteProject(@Path("id") id: String): Response<Unit>
+
     // Teams
     @GET("teams")
     suspend fun getMyTeams(): Response<List<TeamDto>>
 
     @GET("teams/{id}")
     suspend fun getTeam(@Path("id") id: String): Response<TeamDto>
+
+    @POST("teams/{id}/members/respond")
+    suspend fun respondInvite(@Path("id") teamId: String, @Body body: RespondInviteRequest): Response<TeamDto>
+
+    @DELETE("teams/{id}/members/{userId}")
+    suspend fun removeMember(@Path("id") teamId: String, @Path("userId") userId: String): Response<Unit>
 
     // SquadSpace Workspaces & Channels
     @GET("squadspace/workspaces")
@@ -99,6 +115,7 @@ interface ApiService {
     suspend fun getChannelMessages(
         @Path("channelId") channelId: String,
         @Query("limit") limit: Int = 50,
+        @Query("before") before: String? = null,
     ): Response<List<ChannelMessageDto>>
 
     @POST("squadspace/channels/{channelId}/messages")
@@ -106,6 +123,24 @@ interface ApiService {
         @Path("channelId") channelId: String,
         @Body body: SendChannelMessageRequest,
     ): Response<ChannelMessageDto>
+
+    @DELETE("squadspace/messages/{messageId}")
+    suspend fun deleteChannelMessage(@Path("messageId") messageId: String): Response<Unit>
+
+    @PUT("squadspace/messages/{messageId}")
+    suspend fun editChannelMessage(
+        @Path("messageId") messageId: String,
+        @Body body: EditChannelMessageRequest,
+    ): Response<ChannelMessageDto>
+
+    @POST("squadspace/messages/{messageId}/reactions")
+    suspend fun toggleReaction(
+        @Path("messageId") messageId: String,
+        @Body body: AddReactionRequest,
+    ): Response<ChannelMessageDto>
+
+    @POST("squadspace/channels/{channelId}/read")
+    suspend fun markChannelRead(@Path("channelId") channelId: String): Response<Unit>
 
     // AI Concierge
     @POST("ai/proposals")
@@ -135,6 +170,12 @@ interface ApiService {
 
     @GET("notifications/unread-count")
     suspend fun getUnreadCount(): Response<UnreadCountResponse>
+
+    @POST("notifications/{id}/read")
+    suspend fun markNotificationRead(@Path("id") id: String): Response<Unit>
+
+    @POST("notifications/read-all")
+    suspend fun markAllNotificationsRead(): Response<Unit>
 
     @GET("dashboard")
     suspend fun getDashboard(): Response<DashboardSummaryDto>

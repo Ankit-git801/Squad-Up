@@ -68,3 +68,7 @@ backend/src/main/kotlin/app/squadup/
   modules/     auth, users, projects, teams, squadspace, ai, notifications, dashboard
   config/      security, rate limiting, WebSocket
 ```
+
+## Author
+
+[Ankit Kumar Prasad](https://github.com/Ankit-git801)
